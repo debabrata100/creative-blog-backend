@@ -1,23 +1,10 @@
 import express from "express";
+import { createUser, getUsers } from "../controllers/user.controller";
 
 const userRouter = express.Router();
-import prisma from "../prisma/client";
 
-userRouter.post("/users", async (req, res) => {
-  const { username, email, password } = req.body;
-  try {
-    const user = await prisma.user.create({
-      data: { username, email, password },
-    });
-    res.status(201).json(user);
-  } catch (error) {
-    res.status(400).json({ error: "User creation failed", details: error });
-  }
-});
+userRouter.post("/", createUser);
 
-userRouter.get("/users", async (req, res) => {
-  const users = await prisma.user.findMany();
-  res.status(200).json(users);
-});
+userRouter.get("/", getUsers);
 
 export default userRouter;
