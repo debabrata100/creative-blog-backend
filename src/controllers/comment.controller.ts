@@ -1,10 +1,19 @@
-import { Request, Response } from "express";
+import { Request, Response, NextFunction } from "express";
 
 import * as commentService from "../services/comment.service";
 
-export const createComment = async (req: Request, res: Response) => {
-  const { content, authorId, postId } = req.body;
+export const createComment = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
   try {
+    const { content, authorId, postId } = req.body;
+    if (!content || !authorId || !postId) {
+      return res.status(400).json({
+        error: "All fields (content, authorId, postId) are required",
+      });
+    }
     const comment = await commentService.createComment({
       content,
       authorId,
@@ -12,15 +21,19 @@ export const createComment = async (req: Request, res: Response) => {
     });
     res.status(201).json(comment);
   } catch (error) {
-    res.status(500).json({ error: "Comment creation failed", details: error });
+    next(error);
   }
 };
 
-export const getAllComments = async (req: Request, res: Response) => {
+export const getAllComments = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
   try {
     const comments = await commentService.getAllComments();
     res.status(200).json(comments);
   } catch (error) {
-    res.status(500).json({ error: "Failed to fetch Comments", details: error });
+    next(error);
   }
 };
