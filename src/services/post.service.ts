@@ -13,6 +13,5 @@ export const createPost = async ({ title, content, authorId }: PostPayload) => {
 };
 
 export const getAllPosts = async () => {
-  console.log("dev----");
   return await prisma.post.findMany();
 };

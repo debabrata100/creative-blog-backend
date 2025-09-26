@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 
 import * as postService from "../services/post.service";
 import { logger } from "../utils/logger";
+import { ApiError } from "../middlewares/errorHandler";
 
 export const createPost = async (
   req: Request,
@@ -9,13 +10,18 @@ export const createPost = async (
   next: NextFunction
 ) => {
   try {
-    const { title, content, authorId } = req.body;
-    if (!title || !content || !authorId) {
-      return res
-        .status(400)
-        .json({ error: "All fields (title, content, authorId) are required" });
+    const { title, content } = req.body;
+    if (!title || !content) {
+      throw new ApiError(
+        400,
+        "All fields (title, content, authorId) are required"
+      );
     }
-    const post = await postService.createPost({ title, content, authorId });
+    const post = await postService.createPost({
+      title,
+      content,
+      authorId: (req as any).user?.id,
+    });
     logger.info("Post created successfully", { id: post.id, title });
     res.status(201).json(post);
   } catch (error) {

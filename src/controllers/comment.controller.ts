@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 
 import * as commentService from "../services/comment.service";
 import { logger } from "../utils/logger";
+import { ApiError } from "../middlewares/errorHandler";
 
 export const createComment = async (
   req: Request,
@@ -9,15 +10,13 @@ export const createComment = async (
   next: NextFunction
 ) => {
   try {
-    const { content, authorId, postId } = req.body;
-    if (!content || !authorId || !postId) {
-      return res.status(400).json({
-        error: "All fields (content, authorId, postId) are required",
-      });
+    const { content, postId } = req.body;
+    if (!content || !postId) {
+      throw new ApiError(400, "All fields (content, postId) are required");
     }
     const comment = await commentService.createComment({
       content,
-      authorId,
+      authorId: (req as any).user?.id,
       postId,
     });
     logger.info("Comment created successfully", { id: comment.id });
