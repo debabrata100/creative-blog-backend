@@ -6,12 +6,15 @@ import commentRouter from "./routes/comment.routes";
 import { errorHandler } from "./middlewares/errorHandler";
 import { logger } from "./utils/logger";
 import authRouter from "./routes/auth.route";
-import authMiddleware from "./middlewares/authMiddleware";
+import path from "path";
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+// Serve uploads folder
+app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
 // Logging Middleware
 app.use((req, res, next) => {
@@ -22,8 +25,8 @@ app.use((req, res, next) => {
 // Routes
 app.use("/auth", authRouter);
 app.use("/users", userRouter);
-app.use("/posts", authMiddleware, postRouter);
-app.use("/comments", authMiddleware, commentRouter);
+app.use("/posts", postRouter);
+app.use("/comments", commentRouter);
 
 // Error Handling Middleware
 app.use(errorHandler);

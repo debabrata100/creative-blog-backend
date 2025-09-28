@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { logger } from "../utils/logger";
 
 export class ApiError extends Error {
   statusCode: number;
@@ -18,7 +19,7 @@ export const errorHandler = (
   if (err instanceof ApiError) {
     return res.status(err.statusCode).json({ error: err.message });
   }
-
+  logger.error("Unhandled error", { error: err });
   return res.status(500).json({
     status: false,
     message: "Internal Server Error",

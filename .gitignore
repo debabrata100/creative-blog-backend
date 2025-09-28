@@ -5,3 +5,5 @@
 /src/generated/prisma
 arch.txt
 futureplan.txt
+/uploads
+.DS_Store

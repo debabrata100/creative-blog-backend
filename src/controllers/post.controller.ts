@@ -21,6 +21,7 @@ export const createPost = async (
       title,
       content,
       authorId: (req as any).user?.id,
+      imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
     });
     logger.info("Post created successfully", { id: post.id, title });
     res.status(201).json(post);
