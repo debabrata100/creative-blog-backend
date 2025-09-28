@@ -21,7 +21,7 @@ export const createPost = async (
       title,
       content,
       authorId: (req as any).user?.id,
-      imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
+      imageName: req.file ? `${req.file.filename}` : "",
     });
     logger.info("Post created successfully", { id: post.id, title });
     res.status(201).json(post);
@@ -45,7 +45,7 @@ export const updatePost = async (
     const post = await postService.updatePost(postId, {
       title,
       content,
-      imageUrl: req.file ? `/uploads/${req.file.filename}` : undefined,
+      imageName: req.file ? `${req.file.filename}` : undefined,
     });
     if (!post) {
       throw new ApiError(404, "Post not found");

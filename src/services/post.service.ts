@@ -5,17 +5,17 @@ type PostPayload = {
   title: string;
   content: string;
   authorId: string;
-  imageUrl: string;
+  imageName: string;
 };
 
 export const createPost = async ({
   title,
   content,
   authorId,
-  imageUrl,
+  imageName,
 }: PostPayload) => {
   return await prisma.post.create({
-    data: { title, content, authorId, imageUrl },
+    data: { title, content, authorId, imageName },
   });
 };
 

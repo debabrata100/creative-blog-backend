@@ -4,7 +4,7 @@ export const createPostSchema = z.object({
   body: z.object({
     title: z.string().min(5, "Title must be at least 5 characters long"),
     content: z.string().min(20, "Content must be at least 20 characters long"),
-    imageUrl: z
+    imageName: z
       .file()
       .max(1_000_000)
       .mime(["image/png", "image/jpeg"])
@@ -37,7 +37,7 @@ export const updatePostSchema = z.object({
       .string()
       .min(20, "Content must be at least 20 characters long")
       .optional(),
-    imageUrl: z
+    imageName: z
       .file()
       .max(1_000_000)
       .mime(["image/png", "image/jpeg"])
