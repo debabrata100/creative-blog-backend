@@ -1,4 +1,5 @@
 import prisma from "../prisma/client";
+import { logger } from "../utils/logger";
 
 type PostPayload = {
   title: string;
@@ -18,6 +19,21 @@ export const createPost = async ({
   });
 };
 
+export const updatePost = async (
+  postId: string,
+  data: Partial<PostPayload>
+) => {
+  logger.info("Updating post", { postId, data });
+  return await prisma.post.update({
+    where: { id: postId },
+    data,
+  });
+};
+
 export const getAllPosts = async () => {
-  return await prisma.post.findMany();
+  // get me all posts in decresing order of creation date
+  return await prisma.post.findMany({
+    orderBy: { createdAt: "desc" },
+    include: { author: { select: { id: true, username: true } } },
+  });
 };

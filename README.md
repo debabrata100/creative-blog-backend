@@ -6,8 +6,6 @@ A Node.js-based project for creating, managing, and sharing creative blog posts.
 
 - Create, edit, and delete blog posts
 - User authentication and authorization
-- Responsive design for all devices
-- Markdown support for blog content
 - Commenting system
 
 ## Getting Started
@@ -42,7 +40,7 @@ A Node.js-based project for creating, managing, and sharing creative blog posts.
    npm run dev
    ```
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser.
+5. Open [http://localhost:4000](http://localhost:4000) in your browser.
 
 ## Scripts
 
@@ -53,6 +51,7 @@ A Node.js-based project for creating, managing, and sharing creative blog posts.
 - `prisma:generate` - generate Prisma Client code based on your Prisma schema.
 - `prisma:migrate` - Update db schema to match prisma schema
 - `prisma:studio` - View and Edit Database tables
+- `pnpm prisma migrate deploy` - Looks at the migration files already generated (e.g., from migrate dev) and executes all pending SQL migration files against the production database.Des not create new migration files.
 
 ## Folder Structure
 

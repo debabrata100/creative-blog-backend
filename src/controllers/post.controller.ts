@@ -31,6 +31,32 @@ export const createPost = async (
   }
 };
 
+export const updatePost = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const postId = req.params.id;
+    const { title, content } = req.body;
+    if (!title || !content) {
+      throw new ApiError(400, "All fields (title, content) are required");
+    }
+    const post = await postService.updatePost(postId, {
+      title,
+      content,
+      imageUrl: req.file ? `/uploads/${req.file.filename}` : undefined,
+    });
+    if (!post) {
+      throw new ApiError(404, "Post not found");
+    }
+    logger.info("Post updated successfully", { id: post.id, title });
+    res.status(200).json(post);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getPosts = async (
   req: Request,
   res: Response,

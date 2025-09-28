@@ -1,6 +1,10 @@
 import express from "express";
 const postRouter = express.Router();
-import { createPost, getPosts } from "../controllers/post.controller";
+import {
+  createPost,
+  getPosts,
+  updatePost,
+} from "../controllers/post.controller";
 import upload from "../middlewares/upload";
 import { validate } from "../middlewares/validate";
 import { createPostSchema } from "../validators/postSchemas";
@@ -13,6 +17,14 @@ postRouter.post(
   validate(createPostSchema),
   createPost
 );
+postRouter.post(
+  "/:id",
+  authMiddleware,
+  upload.single("image"), // accespt form-data with field 'image'
+  validate(createPostSchema),
+  updatePost
+);
+
 postRouter.get("/", getPosts);
 
 export default postRouter;

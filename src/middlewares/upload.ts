@@ -8,15 +8,8 @@ const storage = multer.diskStorage({
     cb(null, path.join(__dirname, "../../uploads/"));
   },
   filename: (req, file, cb) => {
-    try {
-      const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-      cb(null, uniqueSuffix + "-" + file.originalname);
-    } catch (error) {
-      console.log("--------------starts--------------");
-      console.log(error);
-      console.log("--------------ends--------------");
-      cb(error as Error, "");
-    }
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, uniqueSuffix + "-" + file.originalname);
   },
 });
 

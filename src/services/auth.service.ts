@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import { User } from "../generated/prisma";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your_jwt_secret";
+const JWT_SECRET = process.env.JWT_SECRET || "dev_jwt_secret";
 const JWT_EXPIRES_IN = "1h";
 
 export const generateToken = (user: User) => {
