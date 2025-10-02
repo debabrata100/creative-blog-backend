@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
 import { ApiError } from "./errorHandler";
 import * as authService from "../services/auth.service";
 import { logger } from "../utils/logger";
+import { getUserByEmail } from "../services/user.service";
 
 const authMiddleware = async (
   req: Request,
@@ -15,15 +15,20 @@ const authMiddleware = async (
   }
 
   const token = authHeader.split(" ")[1];
+  const payload = authService.verifyToken(token);
 
-  const decoded = authService.verifyToken(token);
-
-  if (!decoded) {
+  if (!payload) {
     logger.error("Invalid or expired token");
     throw new ApiError(401, "Invalid or expired token");
   }
-  logger.info("Token verified", { userId: (decoded as any).email });
-  (req as any).user = decoded; // Attach user info to request object
+  const user = await getUserByEmail(payload.email);
+  if (!user || user.tokenVersion !== payload.tokenVersion) {
+    logger.error("Token version mismatch or user not found");
+    throw new ApiError(401, "Invalid token");
+  }
+
+  logger.info("Token verified", { email: payload.email });
+  (req as any).user = payload; // Attach user info to request object
   next();
 };
 export default authMiddleware;

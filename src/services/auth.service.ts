@@ -8,12 +8,23 @@ const JWT_SECRET = process.env.JWT_SECRET || "dev_jwt_secret";
 const JWT_EXPIRES_IN = "1h";
 
 export const generateToken = (user: User) => {
-  return jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
-    expiresIn: JWT_EXPIRES_IN,
-  });
+  return jwt.sign(
+    { id: user.id, email: user.email, tokenVersion: user.tokenVersion },
+    JWT_SECRET,
+    {
+      expiresIn: JWT_EXPIRES_IN,
+    }
+  );
 };
 
-export const verifyToken = (token: string) => {
+type JwtPayload = {
+  email: string;
+  iat: number;
+  exp: number;
+  tokenVersion: number;
+};
+
+export const verifyToken = (token: string): JwtPayload | any => {
   try {
     return jwt.verify(token, JWT_SECRET);
   } catch (error) {
@@ -41,6 +52,7 @@ export const createPasswordResetToken = async (userId: string) => {
 
 type ResetRecordWithUser = PasswordResetToken & { user: User };
 
+// Finds a matching reset record by comparing the provided token with hashed tokens in the DB
 export const getMatchedResetRecordByToken = async (
   token: string
 ): Promise<ResetRecordWithUser | null> => {

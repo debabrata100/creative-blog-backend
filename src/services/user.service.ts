@@ -1,3 +1,4 @@
+import { User } from "../generated/prisma";
 import prisma from "../prisma/client";
 import bcrypt from "bcrypt";
 
@@ -20,7 +21,7 @@ export const createUser = async ({
   });
 };
 
-export const getUserByEmail = async (email: string) => {
+export const getUserByEmail = async (email: string): Promise<User | null> => {
   return await prisma.user.findUnique({
     where: { email },
   });
@@ -41,6 +42,12 @@ export const hashPassword = async (password: string) => {
   return await bcrypt.hash(password, SALT_ROUNDS);
 };
 
+/**
+ *
+ * @param userId
+ * @param newPassword
+ * This function updates the user's password and increments the tokenVersion
+ */
 export const updateUserPassword = async (
   userId: string,
   newPassword: string
@@ -48,6 +55,13 @@ export const updateUserPassword = async (
   const hashedPassword = await hashPassword(newPassword);
   return await prisma.user.update({
     where: { id: userId },
-    data: { password: hashedPassword },
+    data: { password: hashedPassword, tokenVersion: { increment: 1 } },
+  });
+};
+
+export const incrementTokenVersion = async (userId: string) => {
+  return await prisma.user.update({
+    where: { id: userId },
+    data: { tokenVersion: { increment: 1 } },
   });
 };

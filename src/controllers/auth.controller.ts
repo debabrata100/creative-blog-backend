@@ -124,7 +124,7 @@ export async function resetPassword(
       throw new ApiError(400, "Invalid or expired token");
     }
 
-    // update the user's password
+    // update the user's password and increment token version
     userService.updateUserPassword(machedRecord.userId, newPassword);
 
     // Invalidate the used token
@@ -142,3 +142,23 @@ export async function resetPassword(
     next(error);
   }
 }
+
+// Logout User and invalidate all user sessions by incrementing tokenVersion
+export const logout = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const user = (req as any).user;
+    if (!user) {
+      throw new ApiError(401, "Unauthorized");
+    }
+    // Increment tokenVersion to invalidate all tokens
+    await userService.incrementTokenVersion(user.id);
+    res.status(200).json({ success: true, message: "Logged out successfully" });
+  } catch (error) {
+    logger.error("Error during logout", { error });
+    next(error);
+  }
+};
