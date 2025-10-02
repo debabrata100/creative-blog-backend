@@ -40,3 +40,14 @@ export const validatePassword = async (
 export const hashPassword = async (password: string) => {
   return await bcrypt.hash(password, SALT_ROUNDS);
 };
+
+export const updateUserPassword = async (
+  userId: string,
+  newPassword: string
+) => {
+  const hashedPassword = await hashPassword(newPassword);
+  return await prisma.user.update({
+    where: { id: userId },
+    data: { password: hashedPassword },
+  });
+};

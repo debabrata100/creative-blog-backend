@@ -53,6 +53,7 @@ A Node.js-based project for creating, managing, and sharing creative blog posts.
 - `pnpm prisma migrate dev --create-only --name <migration_name>`
 - `pnpm prisma migrate deploy` - Looks at the migration files already generated (e.g., from migrate dev) and executes all pending SQL migration files against the production database.Des not create new migration files.
 - `prisma:studio` - View and Edit Database tables
+- `pnpm prisma migrate dev --name add_password_reset_token && pnpm prisma generate` - add a new model in the schema and apply migration and regenerate prisma client
 
 ## Folder Structure
 

@@ -55,15 +55,90 @@ export const login = async (
     }
     const token = authService.generateToken(user);
     logger.info("User logged in successfully", { id: user.id, email });
-    res
-      .status(200)
-      .json({
-        success: true,
-        data: { username: user.username, email: user.email },
-        token,
-      });
+    res.status(200).json({
+      success: true,
+      data: { username: user.username, email: user.email },
+      token,
+    });
   } catch (error) {
     logger.error("Error during login", { error });
     next(error);
   }
 };
+
+export async function requestPasswordReset(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      throw new ApiError(400, "Email is required");
+    }
+
+    const user = await userService.getUserByEmail(email);
+    if (!user) {
+      // To prevent email enumeration, respond with success even if user not found
+      logger.warn("Password reset requested for non-existent email", { email });
+      return res.status(200).json({
+        success: true,
+        message:
+          "If that email is registered, you will receive a password reset link.",
+      });
+    }
+
+    const resetToken = await authService.createPasswordResetToken(user.id);
+
+    // In a real application, send the resetToken via email to the user.
+    // Here, we just log it for demonstration purposes.
+    logger.info("Password reset token generated", { email, resetToken });
+
+    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
+    // await sendEmail(user.email, "Password Reset", `Reset link: ${resetLink}`);
+    res.status(200).json({
+      success: true,
+      message: "Password reset link has been sent to your email.",
+      resetLink, // For testing purposes; remove in production
+    });
+  } catch (error) {
+    logger.error("Error during password reset request", { error });
+    next(error);
+  }
+}
+
+export async function resetPassword(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const { token, newPassword } = req.body;
+    if (!token || !newPassword) {
+      throw new ApiError(400, "Token and new password are required");
+    }
+
+    const machedRecord = await authService.getMatchedResetRecordByToken(token);
+
+    if (!machedRecord) {
+      throw new ApiError(400, "Invalid or expired token");
+    }
+
+    // update the user's password
+    userService.updateUserPassword(machedRecord.userId, newPassword);
+
+    // Invalidate the used token
+    await authService.invalidateResetToken(machedRecord.userId);
+
+    logger.info("Password reset successfully", {
+      email: machedRecord.user.email,
+    });
+
+    res
+      .status(200)
+      .json({ success: true, message: "Password has been reset successfully" });
+  } catch (error) {
+    logger.error("Error during password reset", { error });
+    next(error);
+  }
+}
