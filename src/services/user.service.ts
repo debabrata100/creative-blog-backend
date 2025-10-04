@@ -27,6 +27,12 @@ export const getUserByEmail = async (email: string): Promise<User | null> => {
   });
 };
 
+export const getUserById = async (id: string): Promise<User | null> => {
+  return await prisma.user.findUnique({
+    where: { id },
+  });
+};
+
 export const getAllUsers = async () => {
   return await prisma.user.findMany();
 };

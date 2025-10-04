@@ -7,11 +7,13 @@ import { errorHandler } from "./middlewares/errorHandler";
 import { logger } from "./utils/logger";
 import authRouter from "./routes/auth.route";
 import path from "path";
+import cookieParser from "cookie-parser";
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(cookieParser());
 
 // Serve uploads folder
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));

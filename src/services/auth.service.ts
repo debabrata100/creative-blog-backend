@@ -3,6 +3,7 @@ import crypto from "crypto";
 import prisma from "../prisma/client";
 import { hashPassword, validatePassword } from "./user.service";
 import { PasswordResetToken, User } from "../generated/prisma";
+import { Request, Response } from "express";
 
 const JWT_SECRET = process.env.JWT_SECRET || "dev_jwt_secret";
 const JWT_EXPIRES_IN = "1h";
@@ -15,6 +16,39 @@ export const generateToken = (user: User) => {
       expiresIn: JWT_EXPIRES_IN,
     }
   );
+};
+
+export const generateAndSaveRefreshToken = async (
+  userId: string,
+  req: Request,
+  res: Response
+) => {
+  const ipAddress =
+    (req.headers["x-forwarded-for"] as string) ||
+    req.ip ||
+    req.socket.remoteAddress ||
+    "Unknown IP";
+
+  const deviceName =
+    [
+      req.useragent?.isMobile ? "Mobile" : "Desktop",
+      req.useragent?.browser,
+      req.useragent?.version,
+      req.useragent?.os,
+      req.useragent?.platform,
+    ]
+      .filter(Boolean)
+      .join(" ") || "Unknown device";
+
+  const token = crypto.randomBytes(40).toString("hex");
+  await saveRefreshToken(userId, token, `${deviceName} - ${ipAddress}`); // save to DB
+  // set refresh token in HTTP-only cookie
+  res.cookie("refreshToken", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+  });
 };
 
 type JwtPayload = {
@@ -72,6 +106,78 @@ export const getMatchedResetRecordByToken = async (
 
 export const invalidateResetToken = async (userId: string) => {
   await prisma.passwordResetToken.deleteMany({
+    where: { userId },
+  });
+};
+
+export const saveRefreshToken = async (
+  userId: string,
+  refreshToken: string,
+  device: string
+) => {
+  const existingToken = await getExistingRefreshToken(userId, device);
+  if (existingToken) {
+    // delete existing token for same user and device
+    await deleteRefreshTokenById(existingToken.id);
+  }
+  // save new refresh token
+  return await prisma.refreshToken.create({
+    data: {
+      userId,
+      tokenHash: await hashPassword(refreshToken),
+      device,
+      createdAt: new Date(),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days expiry
+    },
+  });
+};
+
+// check if refresh token already exist for same user and device
+export const getExistingRefreshToken = async (
+  userId: string,
+  device: string
+) => {
+  return await prisma.refreshToken.findFirst({
+    where: { userId, device, expiresAt: { gt: new Date() } },
+  });
+};
+
+export const getRefreshToken = async (token: string) => {
+  const tokens = await prisma.refreshToken.findMany({
+    where: { expiresAt: { gt: new Date() } },
+  });
+  for (const storedToken of tokens) {
+    const isMatch = await validatePassword(token, storedToken.tokenHash);
+    if (isMatch) {
+      return storedToken;
+    }
+  }
+  return null;
+};
+
+export const deleteRefreshTokenById = async (id: string) => {
+  await prisma.refreshToken.deleteMany({
+    where: { id },
+  });
+};
+
+export const deleteRefreshToken = async (userId: string, token: string) => {
+  const tokens = await prisma.refreshToken.findMany({
+    where: { userId },
+  });
+  for (const storedToken of tokens) {
+    const isMatch = await validatePassword(token, storedToken.tokenHash);
+    if (isMatch) {
+      await prisma.refreshToken.deleteMany({
+        where: { id: storedToken.id },
+      });
+      return;
+    }
+  }
+};
+
+export const deleteAllRefreshTokensForUser = async (userId: string) => {
+  await prisma.refreshToken.deleteMany({
     where: { userId },
   });
 };

@@ -1,5 +1,4 @@
 import { Request, Response, NextFunction } from "express";
-
 import * as authService from "../services/auth.service";
 import * as userService from "../services/user.service";
 import { logger } from "../utils/logger";
@@ -24,6 +23,9 @@ export const signup = async (
     }
     const user = await userService.createUser({ username, email, password });
     const token = authService.generateToken(user);
+    // generate refresh token, save in db and set it in HTTP-only cookie
+    await authService.generateAndSaveRefreshToken(user.id, req, res);
+
     logger.info("User signed up successfully", { id: user.id, email });
     res.status(201).json({ success: true, data: { username, email }, token });
   } catch (error) {
@@ -54,6 +56,10 @@ export const login = async (
       throw new ApiError(401, "Invalid email or password");
     }
     const token = authService.generateToken(user);
+
+    // generate refresh token, save in db and set it in HTTP-only cookie
+    await authService.generateAndSaveRefreshToken(user.id, req, res);
+
     logger.info("User logged in successfully", { id: user.id, email });
     res.status(200).json({
       success: true,
@@ -143,6 +149,48 @@ export async function resetPassword(
   }
 }
 
+export async function refreshToken(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const refreshToken = req.cookies.refreshToken;
+    if (!refreshToken) {
+      throw new ApiError(401, "Refresh token missing");
+    }
+
+    const storedToken = await authService.getRefreshToken(refreshToken);
+    if (!storedToken) {
+      throw new ApiError(401, "Invalid refresh token");
+    }
+
+    const user = await userService.getUserById(storedToken.userId);
+    if (!user) {
+      throw new ApiError(401, "User not found");
+    }
+
+    const newAccessToken = authService.generateToken(user);
+
+    // generate a new refresh token and invalidate the old one
+    await authService.generateAndSaveRefreshToken(user.id, req, res);
+    await authService.deleteRefreshTokenById(storedToken.id);
+
+    logger.info("Refresh token used to generate new access token for", {
+      email: user.email,
+      device: storedToken.device,
+    });
+
+    res.status(200).json({
+      success: true,
+      token: newAccessToken,
+    });
+  } catch (error) {
+    logger.error("Error during token refresh", { error });
+    next(error);
+  }
+}
+
 // Logout User and invalidate all user sessions by incrementing tokenVersion
 export const logout = async (
   req: Request,
@@ -154,11 +202,42 @@ export const logout = async (
     if (!user) {
       throw new ApiError(401, "Unauthorized");
     }
-    // Increment tokenVersion to invalidate all tokens
-    await userService.incrementTokenVersion(user.id);
+    // delete the refresh token from DB
+    const refreshToken = req.cookies.refreshToken;
+    if (refreshToken) {
+      await authService.deleteRefreshToken(user.id, refreshToken);
+      // Clear the cookie
+      res.clearCookie("refreshToken");
+    }
     res.status(200).json({ success: true, message: "Logged out successfully" });
   } catch (error) {
     logger.error("Error during logout", { error });
+    next(error);
+  }
+};
+
+export const logoutAllDevices = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const user = (req as any).user;
+    if (!user) {
+      throw new ApiError(401, "Unauthorized");
+    }
+    // Increment tokenVersion to invalidate all tokens
+    await userService.incrementTokenVersion(user.id);
+    // delete all refresh tokens for the user
+    await authService.deleteAllRefreshTokensForUser(user.id);
+    // Clear the cookie
+    res.clearCookie("refreshToken");
+
+    res
+      .status(200)
+      .json({ success: true, message: "Logged out from all devices" });
+  } catch (error) {
+    logger.error("Error during logout from all devices", { error });
     next(error);
   }
 };
