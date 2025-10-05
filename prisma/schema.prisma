@@ -26,6 +26,7 @@ model User {
   updatedAt          DateTime             @updatedAt
   PasswordResetToken PasswordResetToken[]
   RefreshToken       RefreshToken[]
+  RateLimit          RateLimit[]
 }
 
 model Post {
@@ -68,4 +69,18 @@ model RefreshToken {
   device    String?
   expiresAt DateTime
   createdAt DateTime @default(now())
+}
+
+model RateLimit {
+  id          Int      @id @default(autoincrement())
+  userId      String?
+  ip          String
+  route       String
+  count       Int      @default(0)
+  windowStart DateTime
+  createdAt   DateTime @default(now())
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([ip])
+  @@index([route])
 }

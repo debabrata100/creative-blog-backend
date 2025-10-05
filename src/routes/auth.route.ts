@@ -13,9 +13,10 @@ import {
   signup,
 } from "../controllers/auth.controller";
 import authMiddleware from "../middlewares/authMiddleware";
+import { rateLimitMiddleware } from "../middlewares/rateLimitMiddleware";
 
 AuthRouter.post("/signup", useragent.express(), signup);
-AuthRouter.post("/login", useragent.express(), login);
+AuthRouter.post("/login", rateLimitMiddleware, useragent.express(), login);
 AuthRouter.get("/logout", authMiddleware, logout);
 AuthRouter.get("/logoutall", authMiddleware, logoutAllDevices);
 AuthRouter.post("/request-password-reset", requestPasswordReset);

@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "public"."RateLimit" ALTER COLUMN "userId" DROP NOT NULL,
+ALTER COLUMN "createdAt" SET DEFAULT CURRENT_TIMESTAMP;
