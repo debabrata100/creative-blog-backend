@@ -3,6 +3,7 @@ import * as authService from "../services/auth.service";
 import * as userService from "../services/user.service";
 import { logger } from "../utils/logger";
 import { ApiError } from "../middlewares/errorHandler";
+import redis from "../lib/redis";
 
 export const signup = async (
   req: Request,
@@ -25,6 +26,9 @@ export const signup = async (
     const token = authService.generateToken(user);
     // generate refresh token, save in db and set it in HTTP-only cookie
     await authService.generateAndSaveRefreshToken(user.id, req, res);
+
+    // save token version in redis for quick access
+    await redis.set(`user:${email}:tokenVersion`, user.tokenVersion);
 
     logger.info("User signed up successfully", { id: user.id, email });
     res.status(201).json({ success: true, data: { username, email }, token });
@@ -59,6 +63,9 @@ export const login = async (
 
     // generate refresh token, save in db and set it in HTTP-only cookie
     await authService.generateAndSaveRefreshToken(user.id, req, res);
+
+    // save token version in redis for quick access
+    await redis.set(`user:${email}:tokenVersion`, user.tokenVersion);
 
     logger.info("User logged in successfully", { id: user.id, email });
     res.status(200).json({
@@ -174,6 +181,7 @@ export async function refreshToken(
 
     // generate a new refresh token and invalidate the old one
     await authService.generateAndSaveRefreshToken(user.id, req, res);
+    // delete the old refresh token
     await authService.deleteRefreshTokenById(storedToken.id);
 
     logger.info("Refresh token used to generate new access token for", {
@@ -190,8 +198,7 @@ export async function refreshToken(
     next(error);
   }
 }
-
-// Logout User and invalidate all user sessions by incrementing tokenVersion
+// Logout user from current device
 export const logout = async (
   req: Request,
   res: Response,
@@ -215,7 +222,7 @@ export const logout = async (
     next(error);
   }
 };
-
+// Logout User from all devices and invalidate all user sessions by incrementing tokenVersion
 export const logoutAllDevices = async (
   req: Request,
   res: Response,
@@ -232,6 +239,8 @@ export const logoutAllDevices = async (
     await authService.deleteAllRefreshTokensForUser(user.id);
     // Clear the cookie
     res.clearCookie("refreshToken");
+    // clear token version from redis
+    await redis.del(`user:${user.email}:tokenVersion`);
 
     res
       .status(200)

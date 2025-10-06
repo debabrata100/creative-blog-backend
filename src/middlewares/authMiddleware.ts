@@ -3,6 +3,7 @@ import { ApiError } from "./errorHandler";
 import * as authService from "../services/auth.service";
 import { logger } from "../utils/logger";
 import { getUserByEmail } from "../services/user.service";
+import redis from "../lib/redis";
 
 const authMiddleware = async (
   req: Request,
@@ -21,13 +22,25 @@ const authMiddleware = async (
     logger.error("Invalid or expired token");
     throw new ApiError(401, "Invalid or expired token");
   }
-  const user = await getUserByEmail(payload.email);
-  if (!user || user.tokenVersion !== payload.tokenVersion) {
-    logger.error("Token version mismatch or user not found");
-    throw new ApiError(401, "Invalid token");
+
+  // check token version using redis
+  const tokenVersion = await redis.get(`user:${payload.email}:tokenVersion`);
+
+  if (tokenVersion) {
+    if (parseInt(tokenVersion) !== payload.tokenVersion) {
+      logger.error("Token version mismatch");
+      throw new ApiError(401, "Invalid token");
+    }
+    logger.info("Token verified from redis", { email: payload.email });
+  } else {
+    const user = await getUserByEmail(payload.email);
+    if (!user || user.tokenVersion !== payload.tokenVersion) {
+      logger.error("Token version mismatch or user not found");
+      throw new ApiError(401, "Invalid token");
+    }
+    logger.info("Token verified from db", { email: payload.email });
   }
 
-  logger.info("Token verified", { email: payload.email });
   (req as any).user = payload; // Attach user info to request object
   next();
 };

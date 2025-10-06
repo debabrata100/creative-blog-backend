@@ -40,7 +40,11 @@ A Node.js-based project for creating, managing, and sharing creative blog posts.
    npm run dev
    ```
 
-5. Open [http://localhost:4000](http://localhost:4000) in your browser.
+5. Install postgrey and redis using docker
+
+   - docker-compose up -d
+
+6. Open [http://localhost:4000](http://localhost:4000) in your browser.
 
 ## Scripts
 
