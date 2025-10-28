@@ -19,7 +19,13 @@ export const errorHandler = (
   if (err instanceof ApiError) {
     return res.status(err.statusCode).json({ error: err.message });
   }
-  logger.error("Unhandled error", { error: err });
+  logger.error(
+    `Unhandled Error in ${req.method} ${req.originalUrl} - ${err.message}`,
+    {
+      stack: err.stack,
+      requestId: req.requestId,
+    }
+  );
   return res.status(500).json({
     status: false,
     message: "Internal Server Error",

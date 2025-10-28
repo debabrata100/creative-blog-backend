@@ -25,7 +25,10 @@
     "express-useragent": "^1.0.15",
     "ioredis": "^5.8.0",
     "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.1",
     "multer": "^2.0.2",
+    "uuid": "^13.0.0",
+    "winston": "^3.18.3",
     "zod": "^4.1.11"
   },
   "devDependencies": {
@@ -35,8 +38,10 @@
     "@types/express-useragent": "^1.0.5",
     "@types/ioredis": "^5.0.0",
     "@types/jsonwebtoken": "^9.0.10",
+    "@types/morgan": "^1.9.10",
     "@types/multer": "^2.0.0",
     "@types/node": "^24.5.2",
+    "@types/uuid": "^11.0.0",
     "prisma": "^6.16.2",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.9.2"

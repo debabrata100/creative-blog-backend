@@ -4,10 +4,11 @@ import userRouter from "./routes/user.routes";
 import postRouter from "./routes/post.routes";
 import commentRouter from "./routes/comment.routes";
 import { errorHandler } from "./middlewares/errorHandler";
-import { logger } from "./utils/logger";
 import authRouter from "./routes/auth.route";
 import path from "path";
 import cookieParser from "cookie-parser";
+import httpLogger from "./middlewares/httpLogger";
+import { requestLogger } from "./middlewares/requestLogger";
 
 const app = express();
 
@@ -19,10 +20,8 @@ app.use(cookieParser());
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
 // Logging Middleware
-app.use((req, res, next) => {
-  logger.info(`${req.method} ${req.path}`);
-  next();
-});
+app.use(httpLogger);
+app.use(requestLogger);
 
 // Routes
 app.use("/auth", authRouter);
