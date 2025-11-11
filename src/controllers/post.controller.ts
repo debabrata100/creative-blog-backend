@@ -70,3 +70,16 @@ export const getPosts = async (
     next(error);
   }
 };
+
+export const getPost = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const posts = await postService.getPostById(req.params.id);
+    res.status(200).json(posts);
+  } catch (error) {
+    next(error);
+  }
+};

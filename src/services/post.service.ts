@@ -37,3 +37,10 @@ export const getAllPosts = async () => {
     include: { author: { select: { id: true, username: true } } },
   });
 };
+
+export const getPostById = async (postId: string) => {
+  return await prisma.post.findUnique({
+    where: { id: postId },
+    include: { author: { select: { id: true, username: true } } },
+  });
+};

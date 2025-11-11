@@ -74,6 +74,7 @@ export const login = async (
       token,
     });
   } catch (error) {
+    console.error(error);
     logger.error("Error during login", { error });
     next(error);
   }

@@ -2,6 +2,7 @@ import express from "express";
 const postRouter = express.Router();
 import {
   createPost,
+  getPost,
   getPosts,
   updatePost,
 } from "../controllers/post.controller";
@@ -26,5 +27,6 @@ postRouter.post(
 );
 
 postRouter.get("/", getPosts);
+postRouter.get("/:id", getPost);
 
 export default postRouter;
